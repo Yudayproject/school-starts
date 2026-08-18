@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#314b25" />
+    <title>開學倒數｜School's On</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <div class="book" id="book" aria-label="開學準備互動電子書">
+        <main class="page-stage" id="pageStage" aria-live="off">
+          <section class="page page-cover is-active" data-page="0" aria-label="封面，第 1 頁">
+            <img class="page-art" src="material/p1.jpg" alt="開學倒數封面" draggable="false" />
+            <button class="image-button start-button" id="startButton" type="button" aria-label="開始開學準備任務">
+              <img src="material/start.png" alt="Let's Get Ready!" draggable="false" />
+            </button>
+          </section>
+
+          <section class="page page-countdown" data-page="1" aria-label="開學倒數與任務進度，第 2 頁" aria-hidden="true">
+            <img class="page-art" src="material/p2.jpg" alt="" draggable="false" />
+            <div class="countdown-number" aria-label="距離八月三十一日開學">
+              <span id="countdownDays">0</span><span class="day-unit">天</span>
+            </div>
+
+            <div class="mission-progress" id="missionProgress" role="progressbar" aria-label="開學任務完成進度" aria-valuemin="0" aria-valuemax="18" aria-valuenow="0">
+              <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+                <!-- <span class="progress-count" id="progressCount">0 / 18</span> -->
+                <img class="progress-marker" id="progressMarker" src="material/schedule.png" alt="進度位置" draggable="false" />
+              </div>
+            </div>
+          </section>
+
+          <section class="page checklist-page page-mode" data-page="2" data-list="p3" aria-label="啟動收心模式，第 3 頁" aria-hidden="true">
+            <img class="page-art" src="material/p3.jpg" alt="" draggable="false" />
+            <div class="task-list task-list-six" data-task-list="p3"></div>
+          </section>
+
+          <section class="page checklist-page page-gear" data-page="3" data-list="p4" aria-label="備妥開學裝備，第 4 頁" aria-hidden="true">
+            <img class="page-art" src="material/p4.jpg" alt="" draggable="false" />
+            <!-- material 未附獨立角色圖；只取 reference 中的角色區塊補足最終稿。 -->
+            <img class="abby-reference-layer" src="simulation/p4.jpg" alt="" draggable="false" aria-hidden="true" />
+            <div class="task-list task-list-seven" data-task-list="p4"></div>
+          </section>
+
+          <section class="page checklist-page page-final" data-page="4" data-list="p5" aria-label="開學前最終確認，第 5 頁" aria-hidden="true">
+            <img class="page-art" src="material/p5.jpg" alt="" draggable="false" />
+            <div class="unlock-banner" id="unlockBanner" aria-live="polite">
+              <span class="unlock-icon" aria-hidden="true">🔒</span>
+              <span id="unlockText">完成 18 項任務後解鎖結業證書</span>
+            </div>
+            <div class="task-list task-list-five" data-task-list="p5"></div>
+          </section>
+
+          <section class="page page-certificate" data-page="5" aria-label="完成開學準備，第 6 頁" aria-hidden="true" hidden>
+            <img class="page-art" src="material/p6.jpg" alt="完成所有開學準備任務" draggable="false" />
+            <a class="image-button download-button" id="downloadButton" href="material/p7.jpg" download="開學準備完成證書.jpg" aria-label="下載開學準備完成證書">
+              <img src="material/download.png" alt="Download" draggable="false" />
+            </a>
+          </section>
+        </main>
+
+        <button class="page-nav page-nav-prev" id="prevButton" type="button" aria-label="上一頁" hidden>
+          <span aria-hidden="true">‹</span>
+        </button>
+        <button class="page-nav page-nav-next" id="nextButton" type="button" aria-label="下一頁" hidden>
+          <span aria-hidden="true">›</span>
+        </button>
+
+        <div class="page-dots" id="pageDots" aria-hidden="true" hidden>
+          <span class="page-dot is-current"></span>
+          <span class="page-dot"></span>
+          <span class="page-dot"></span>
+          <span class="page-dot"></span>
+          <span class="page-dot final-dot" hidden></span>
+        </div>
+      </div>
+
+      <div class="swipe-hint" id="swipeHint" hidden>
+        <span class="swipe-hint-arrow" aria-hidden="true">‹</span>
+        <span>左右滑動或使用方向鍵翻頁</span>
+        <span class="swipe-hint-arrow" aria-hidden="true">›</span>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+      <div class="sr-only" id="pageAnnouncement" aria-live="polite" aria-atomic="true"></div>
+    </div>
+  </body>
+</html>
