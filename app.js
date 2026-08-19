@@ -54,6 +54,9 @@
   const unlockText = document.getElementById("unlockText");
   const certificatePage = pages[5];
   const finalDot = document.querySelector(".final-dot");
+  const downloadButton = document.getElementById("downloadButton");
+  const welcomeModal = document.getElementById("welcomeModal");
+  const welcomeConfirm = document.getElementById("welcomeConfirm");
 
   let currentPage = 0;
   let checkedTasks = loadCheckedTasks();
@@ -63,6 +66,215 @@
   let toastTimer = 0;
   let pointerStart = null;
   let wheelLocked = false;
+
+  // --- Audio ---
+  const bgm1Audio = new Audio("audio/bgm1.mp3");
+  const bgm2Audio = new Audio("audio/bgm2.mp3");
+  [bgm1Audio, bgm2Audio].forEach((audio) => {
+    audio.loop = true;
+    audio.preload = "auto";
+  });
+
+  let audioCtx = null;
+  let audioStarted = false;
+  let activeBgm = null;
+
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioCtor();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function fadeVolume(audio, to, done) {
+    const duration = 450;
+    const from = audio.volume;
+    const start = performance.now();
+    const step = () => {
+      const progress = Math.min(1, (performance.now() - start) / duration);
+      audio.volume = from + (to - from) * progress;
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else if (done) {
+        done();
+      }
+    };
+    requestAnimationFrame(step);
+  }
+
+  function playBgm(target) {
+    if (activeBgm === target) return;
+    const previous = activeBgm;
+    activeBgm = target;
+    if (previous) {
+      fadeVolume(previous, 0, () => previous.pause());
+    }
+    if (target) {
+      target.currentTime = 0;
+      target.volume = 0;
+      target.play().catch(() => {});
+      fadeVolume(target, 1);
+    }
+  }
+
+  function updateBgm() {
+    if (!audioStarted) return;
+    playBgm(currentPage === 0 ? bgm1Audio : bgm2Audio);
+  }
+
+  function playSparkle() {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+    [880, 1318.51, 1760, 2637.02].forEach((freq, index) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = freq;
+      const start = now + index * 0.05;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.18, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.6);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.65);
+    });
+  }
+
+  function playCheck(checked) {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = checked ? 660 : 440;
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  }
+
+  function playChampion() {
+    const ctx = getAudioCtx();
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((freq, index) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = freq;
+      const start = now + index * 0.11;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.2, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 1);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 1.05);
+    });
+  }
+
+  // --- Particle effects ---
+  const fxCanvas = document.getElementById("fxCanvas");
+  const fxCtx = fxCanvas.getContext("2d");
+  let canvasDpr = 1;
+  let particles = [];
+  let fxRaf = 0;
+
+  const PARTICLE_COLORS = ["#ffe600", "#ffffff", "#ffd166", "#06d6a0", "#118ab2", "#ef476f", "#ff6d00"];
+
+  function resizeCanvas() {
+    canvasDpr = window.devicePixelRatio || 1;
+    fxCanvas.width = Math.max(1, Math.round(pageStage.clientWidth * canvasDpr));
+    fxCanvas.height = Math.max(1, Math.round(pageStage.clientHeight * canvasDpr));
+    fxCtx.setTransform(canvasDpr, 0, 0, canvasDpr, 0, 0);
+  }
+
+  function spawnBurst(cx, cy, count, speed) {
+    for (let i = 0; i < count; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const power = (0.3 + Math.random() * 0.7) * speed;
+      particles.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * power,
+        vy: Math.sin(angle) * power - 2,
+        size: 3 + Math.random() * 6,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.3,
+        color: PARTICLE_COLORS[i % PARTICLE_COLORS.length],
+        life: 1,
+        decay: 0.008 + Math.random() * 0.012,
+        gravity: 0.14,
+        isRect: Math.random() < 0.5
+      });
+    }
+    startFxLoop();
+  }
+
+  function burstFromElement(element, count, speed) {
+    const stageRect = pageStage.getBoundingClientRect();
+    const elementRect = element.getBoundingClientRect();
+    spawnBurst(
+      elementRect.left - stageRect.left + elementRect.width / 2,
+      elementRect.top - stageRect.top + elementRect.height / 2,
+      count,
+      speed
+    );
+  }
+
+  function startFxLoop() {
+    if (fxRaf) return;
+    const step = () => {
+      fxCtx.clearRect(0, 0, fxCanvas.width / canvasDpr, fxCanvas.height / canvasDpr);
+      for (const particle of particles) {
+        particle.life -= particle.decay;
+        particle.vy += particle.gravity;
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        particle.rot += particle.vr;
+      }
+      particles = particles.filter((particle) => particle.life > 0);
+      for (const particle of particles) {
+        fxCtx.globalAlpha = Math.max(0, Math.min(1, particle.life));
+        fxCtx.fillStyle = particle.color;
+        if (particle.isRect) {
+          fxCtx.save();
+          fxCtx.translate(particle.x, particle.y);
+          fxCtx.rotate(particle.rot);
+          fxCtx.fillRect(-particle.size / 2, -particle.size / 2, particle.size, particle.size * 0.6);
+          fxCtx.restore();
+        } else {
+          fxCtx.beginPath();
+          fxCtx.arc(particle.x, particle.y, particle.size / 2, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+      }
+      fxCtx.globalAlpha = 1;
+      if (particles.length) {
+        fxRaf = requestAnimationFrame(step);
+      } else {
+        fxRaf = 0;
+        fxCtx.clearRect(0, 0, fxCanvas.width / canvasDpr, fxCanvas.height / canvasDpr);
+      }
+    };
+    fxRaf = requestAnimationFrame(step);
+  }
+
+  function championCelebrate() {
+    playChampion();
+    const stageRect = pageStage.getBoundingClientRect();
+    spawnBurst(stageRect.width / 2, stageRect.height / 2, 60, 14);
+    for (let i = 0; i < 3; i += 1) {
+      window.setTimeout(() => {
+        spawnBurst(Math.random() * stageRect.width, Math.random() * stageRect.height * 0.8, 25, 9);
+      }, 160 + i * 200);
+    }
+    certificatePage.classList.add("is-champion");
+    window.setTimeout(() => certificatePage.classList.remove("is-champion"), 2600);
+  }
 
   function loadCheckedTasks() {
     try {
@@ -241,6 +453,7 @@
     const previousPage = currentPage;
     currentPage = nextPage;
     updateControls();
+    updateBgm();
     pageAnnouncement.textContent = `第 ${currentPage + 1} 頁，共 6 頁`;
 
     window.setTimeout(() => {
@@ -250,6 +463,9 @@
         outgoing.hidden = previousPage === 5;
       }
       animating = false;
+      if (currentPage === 5) {
+        championCelebrate();
+      }
     }, 440);
   }
 
@@ -277,13 +493,31 @@
       checkedTasks.delete(checkbox.dataset.taskId);
     }
 
+    playCheck(checkbox.checked);
     saveCheckedTasks();
     updateProgress({ announceUnlock: true });
   }
 
+  welcomeConfirm.addEventListener("click", () => {
+    audioStarted = true;
+    getAudioCtx();
+    welcomeModal.classList.add("is-hiding");
+    window.setTimeout(() => {
+      welcomeModal.hidden = true;
+    }, 320);
+    updateBgm();
+  });
+
   startButton.addEventListener("click", () => {
+    burstFromElement(startButton, 60, 12);
+    playSparkle();
     navigateTo(1);
     window.setTimeout(showSwipeHint, 520);
+  });
+
+  downloadButton.addEventListener("click", () => {
+    burstFromElement(downloadButton, 80, 13);
+    playSparkle();
   });
   prevButton.addEventListener("click", goPrevious);
   nextButton.addEventListener("click", goNext);
@@ -345,6 +579,10 @@
   updateCountdown();
   updateProgress();
   updateControls();
+
+  resizeCanvas();
+  window.addEventListener("resize", resizeCanvas);
+  new ResizeObserver(resizeCanvas).observe(pageStage);
 
   window.setInterval(updateCountdown, 60 * 60 * 1000);
 })();

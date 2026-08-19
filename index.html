@@ -13,6 +13,7 @@
     <div class="app" id="app">
       <div class="book" id="book" aria-label="開學準備互動電子書">
         <main class="page-stage" id="pageStage" aria-live="off">
+          <canvas class="fx-canvas" id="fxCanvas" aria-hidden="true"></canvas>
           <section class="page page-cover is-active" data-page="0" aria-label="封面，第 1 頁">
             <img class="page-art" src="material/p1.jpg" alt="開學倒數封面" draggable="false" />
             <button class="image-button start-button" id="startButton" type="button" aria-label="開始開學準備任務">
@@ -88,6 +89,14 @@
 
       <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
       <div class="sr-only" id="pageAnnouncement" aria-live="polite" aria-atomic="true"></div>
+    </div>
+
+    <div class="welcome-modal" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" aria-describedby="welcomeMessage">
+      <div class="welcome-card">
+        <h1 class="welcome-title" id="welcomeTitle">開學倒數！收好心、整好裝，準備迎接新學期！</h1>
+        <p class="welcome-message" id="welcomeMessage">A brand-new school year is a fresh beginning—believe in yourself, embrace every challenge, and let each new day bring you closer to your dreams!</p>
+        <button class="welcome-confirm" id="welcomeConfirm" type="button">確定</button>
+      </div>
     </div>
   </body>
 </html>
