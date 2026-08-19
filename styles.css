@@ -719,7 +719,7 @@ a {
 .welcome-title {
   margin: 0 0 14px;
   font-family: var(--zhuyin-font);
-  font-size: clamp(20px, 5.2vw, 30px);
+  font-size: clamp(17px, 3.6vw, 25px);
   font-weight: 700;
   line-height: 1.4;
 }
