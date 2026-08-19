@@ -1,0 +1,18 @@
+以下任何改動都不使用到emoji，若是原本就有，則不動
+
+1.一進來網站時會先跳出客製化彈出視窗，這個彈出視窗內容是
+開學倒數！收好心、整好裝，準備迎接新學期！
+
+A brand-new school year is a fresh beginning—believe in yourself, embrace every challenge, and let each new day bring you closer to your dreams!
+
+2.彈出視窗按下「確定」或「知道了」按鈕之後，進到p1，會播放audio資料夾內bgm1(為了符合政策才多一個彈出視窗的)
+
+3.按下start的按鈕後跳到第二頁會播放audio內的bgm2，也就是只有用戶停留在p1時會播放bgm1，其餘時間播放bgm2
+
+4.「`再完成 ${totalTasks - completed} 項任務即可解鎖結業證書」，這一個框框移動到頁面下方
+
+5.按下start按鈕後會有一些粒子效果與閃亮的音效，按下最後一頁的download按鈕也會有
+
+6.點選勾勾框與取消勾選都會有音效
+
+7.進到最後一頁後會有「得到冠軍」的音效與動畫
