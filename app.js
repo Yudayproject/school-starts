@@ -1,42 +1,57 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "school-ready-checklist-v1";
+  const STORAGE_KEY = "school-ready-checklist-v2";
   const SCHOOL_MONTH_INDEX = 7;
   const SCHOOL_DAY = 31;
 
   const taskGroups = {
     p3: [
-      "早睡早起，恢復規律作息",
-      "縮短使用3C產品的時間",
-      "每天安排一󠇡段安靜閱讀的時間",
-      "將書桌整理乾淨，迎接新學期",
-      "設定新學期目標",
-      "保持期待的心情"
-    ],
-    p4: [
-      "書包",
-      "餐具組、餐袋",
-      "水壺",
-      "衛生紙",
-      "備用口罩",
-      "潔牙用具",
-      "鉛筆盒、鉛筆、橡皮擦、直尺"
+      "我會自己穿衣服和󠇡鞋子󠇡",
+      "我會自己上廁所並洗乾淨雙手",
+      "我會自己擦汗和󠇡擤鼻涕",
+      "我會自己吃飯和󠇡收拾餐具",
+      "我會整理並保管自己的物品",
+      "我會設定新學期目標"
     ],
     p5: [
-      "制服、運動服準備好了",
-      "書包、學用品整理好了",
-      "鬧鐘設定完成",
-      "提早上床睡覺󠇡",
-      "會準時起床迎接開學"
+      "我認得󠇡自己的書包和󠇡用品",
+      "我會整理鉛筆盒及文具",
+      "我會檢查書包裡有沒有忘記帶的物品",
+      "我會保管自己的重要物品",
+      "我知道哪些物品不能帶到學校"
+    ],
+    p7: [
+      "我知道自己的班級和󠇡座位",
+      "我會遵守上課、下課時間",
+      "我會專心聽老師說話，並會先舉手再發言",
+      "我會和同學友善相處",
+      "放學時，我會在指定地點等待",
+      "我不󠇡會自己離開校園或跟陌生人走"
+    ],
+    p9: [
+      "我會用完整的句子󠇡說話",
+      "我可以把事情的經過說清楚",
+      "遇到困難時，我會主動求助",
+      "我能勇敢在小組中分享自己的意見",
+      "我能說出開心、難過、生氣或害怕的感受"
+    ],
+    p11: [
+      "我會寫自己的名字",
+      "我會正確使用基本文具",
+      "我會分辨錢幣的金額",
+      "我能認識注音並正確拼讀注音",
+      "我會分辨形狀與顏色",
+      "我可以數󠇡數 1-100"
     ]
   };
 
+  const checkpointPages = ["p3", "p5", "p7", "p9", "p11"];
   const allTasks = Object.entries(taskGroups).flatMap(([group, tasks]) =>
     tasks.map((text, index) => ({ id: `${group}-${index}`, group, text }))
   );
-
   const totalTasks = allTasks.length;
+
   const pages = Array.from(document.querySelectorAll(".page"));
   const pageStage = document.getElementById("pageStage");
   const startButton = document.getElementById("startButton");
@@ -49,25 +64,41 @@
   const progress = document.getElementById("missionProgress");
   const progressFill = document.getElementById("progressFill");
   const progressMarker = document.getElementById("progressMarker");
-  // const progressCount = document.getElementById("progressCount"); // 註解：進度計數暫時隱藏
-  const unlockBanner = document.getElementById("unlockBanner");
-  const unlockText = document.getElementById("unlockText");
-  const certificatePage = pages[5];
-  const finalDot = document.querySelector(".final-dot");
   const downloadButton = document.getElementById("downloadButton");
+  const downloadButton2 = document.getElementById("downloadButton2");
   const welcomeModal = document.getElementById("welcomeModal");
   const welcomeConfirm = document.getElementById("welcomeConfirm");
 
   let currentPage = 0;
   let checkedTasks = loadCheckedTasks();
-  let unlocked = checkedTasks.size === totalTasks;
+  let completedCheckpoints = new Set();
   let animating = false;
+  let pendingPage = null;
   let hintTimer = 0;
   let toastTimer = 0;
   let pointerStart = null;
   let wheelLocked = false;
 
-  // --- Audio ---
+  const taskPageIndices = {
+    p3: 2,
+    p5: 4,
+    p7: 6,
+    p9: 8,
+    p11: 10
+  };
+
+  const rewardPageIndices = {
+    p3: 3,
+    p5: 5,
+    p7: 7,
+    p9: 9,
+    p11: 11
+  };
+
+  const CERTIFICATE_PAGE = 12;
+  const DOWNLOAD_PAGE = 13;
+
+  
   const bgm1Audio = new Audio("audio/bgm1.mp3");
   const bgm2Audio = new Audio("audio/bgm2.mp3");
   [bgm1Audio, bgm2Audio].forEach((audio) => {
@@ -225,6 +256,16 @@
     );
   }
 
+  function burstFromPageCenter() {
+    const stageRect = pageStage.getBoundingClientRect();
+    spawnBurst(stageRect.width / 2, stageRect.height / 2, 80, 16);
+    for (let i = 0; i < 3; i += 1) {
+      window.setTimeout(() => {
+        spawnBurst(Math.random() * stageRect.width, Math.random() * stageRect.height * 0.8, 30, 10);
+      }, 160 + i * 200);
+    }
+  }
+
   function startFxLoop() {
     if (fxRaf) return;
     const step = () => {
@@ -265,15 +306,9 @@
 
   function championCelebrate() {
     playChampion();
-    const stageRect = pageStage.getBoundingClientRect();
-    spawnBurst(stageRect.width / 2, stageRect.height / 2, 60, 14);
-    for (let i = 0; i < 3; i += 1) {
-      window.setTimeout(() => {
-        spawnBurst(Math.random() * stageRect.width, Math.random() * stageRect.height * 0.8, 25, 9);
-      }, 160 + i * 200);
-    }
-    certificatePage.classList.add("is-champion");
-    window.setTimeout(() => certificatePage.classList.remove("is-champion"), 2600);
+    burstFromPageCenter();
+    pages[currentPage].classList.add("is-champion");
+    window.setTimeout(() => pages[currentPage].classList.remove("is-champion"), 2600);
   }
 
   function loadCheckedTasks() {
@@ -345,40 +380,83 @@
     countdownDays.parentElement.setAttribute("aria-label", `距離八月三十一日開學還有 ${remaining} 天`);
   }
 
-  function updateProgress({ announceUnlock = false } = {}) {
+  function checkCheckpointComplete(group) {
+    const tasks = taskGroups[group];
+    return tasks.every((_, index) => checkedTasks.has(`${group}-${index}`));
+  }
+
+  function pageCanOpen(index) {
+    if (index < 0 || index >= pages.length) return false;
+    if (index <= 2) return true; // p1, p2, p3 always accessible
+    
+    // Check reward pages (p4=3, p6=5, p8=7, p10=9, p12=11)
+    const rewardPages = [3, 5, 7, 9, 11];
+    if (rewardPages.includes(index)) {
+      const taskIdx = index - 1; // corresponding task page
+      const group = checkpointPages[rewardPages.indexOf(index)];
+      return completedCheckpoints.has(group);
+    }
+    
+    // Task pages p5=4, p7=6, p9=8, p11=10 always accessible if previous content exists
+    const taskPages = [4, 6, 8, 10];
+    if (taskPages.includes(index)) {
+      return true;
+    }
+    
+    // Certificate page (p13=12) - only if all 5 checkpoints complete
+    if (index === CERTIFICATE_PAGE) {
+      return completedCheckpoints.size === checkpointPages.length;
+    }
+    
+    // Download page (p14=13) - only if certificate unlocked
+    if (index === DOWNLOAD_PAGE) {
+      return completedCheckpoints.size === checkpointPages.length;
+    }
+    
+    return true;
+  }
+
+  function updateControls() {
+    const onCover = currentPage === 0;
+    const lastAvailablePage = getLastAvailablePage();
+    const onLastAvailablePage = currentPage === lastAvailablePage;
+
+    prevButton.hidden = onCover;
+    nextButton.hidden = onCover || onLastAvailablePage;
+    pageDots.hidden = onCover;
+
+    const rewardPages = [3, 5, 7, 9, 11];
+    nextButton.classList.toggle("is-unlocked", rewardPages.includes(currentPage));
+
+    document.querySelectorAll(".page-dot").forEach((dot, index) => {
+      const pageIdx = index + 1;
+      dot.classList.toggle("is-current", pageIdx === currentPage);
+      dot.hidden = !pageCanOpen(pageIdx);
+    });
+  }
+
+  function getLastAvailablePage() {
+    // If all checkpoints complete, can reach p14 (index 13)
+    if (completedCheckpoints.size === checkpointPages.length) {
+      return DOWNLOAD_PAGE;
+    }
+    
+    // Find the furthest accessible page
+    for (let i = pages.length - 1; i >= 0; i--) {
+      if (pageCanOpen(i)) return i;
+    }
+    return 1;
+  }
+
+  function updateProgress() {
     const completed = checkedTasks.size;
     const ratio = completed / totalTasks;
-    const wasUnlocked = unlocked;
-    unlocked = completed === totalTasks;
 
     progress.style.setProperty("--progress", String(ratio));
     progressFill.style.width = `${ratio * 100}%`;
     progressMarker.style.left = `${ratio * 100}%`;
-    // progressCount.textContent = `${completed} / ${totalTasks}`; // 註解：進度計數暫時隱藏
     progress.setAttribute("aria-valuenow", String(completed));
     progress.setAttribute("aria-valuetext", `已完成 ${completed} 項，共 ${totalTasks} 項`);
-
-    certificatePage.hidden = !unlocked;
-    certificatePage.toggleAttribute("inert", !unlocked);
-    finalDot.hidden = !unlocked;
-
-    if (unlocked) {
-      unlockBanner.classList.add("is-unlocked");
-      unlockBanner.querySelector(".unlock-icon").textContent = "✨";
-      unlockText.textContent = "結業證書已解鎖，向右翻頁查看";
-
-      if (!wasUnlocked) {
-        finalDot.classList.add("is-new");
-        if (announceUnlock) {
-          showToast("太棒了！結業證書已解鎖，向右滑動或按右方向鍵查看 ✨", 4300);
-        }
-      }
-    } else {
-      unlockBanner.classList.remove("is-unlocked");
-      unlockBanner.querySelector(".unlock-icon").textContent = "🔒";
-      unlockText.textContent = `再完成 ${totalTasks - completed} 項任務即可解鎖結業證書`;
-      nextButton.classList.remove("is-unlocked");
-    }
 
     updateControls();
   }
@@ -403,29 +481,70 @@
     swipeHint.hidden = true;
   }
 
-  function pageCanOpen(index) {
-    return index >= 0 && index < pages.length && (index !== 5 || unlocked);
-  }
-
-  function updateControls() {
-    const onCover = currentPage === 0;
-    const onLastAvailablePage = currentPage === (unlocked ? 5 : 4);
-
-    prevButton.hidden = onCover;
-    nextButton.hidden = onCover || onLastAvailablePage;
-    pageDots.hidden = onCover;
-
-    nextButton.classList.toggle("is-unlocked", currentPage === 4 && unlocked);
-
-    document.querySelectorAll(".page-dot").forEach((dot, index) => {
-      dot.classList.toggle("is-current", index === currentPage - 1);
+  function checkAndUnlockPages({ announce = false } = {}) {
+    const certificateWasUnlocked = completedCheckpoints.size === checkpointPages.length;
+    let changed = false;
+    checkpointPages.forEach((group) => {
+      const isComplete = checkCheckpointComplete(group);
+      if (isComplete) {
+        if (!completedCheckpoints.has(group)) {
+          completedCheckpoints.add(group);
+          changed = true;
+          if (announce) {
+            const messages = {
+              p3: "太棒了！生活自理能力全通過 ✨ 獲得獎勵頁面",
+              p5: "超棒！學習用品整理完成 ✨ 獲得獎勵頁面",
+              p7: "好厲害！校園生活適應全通過 ✨ 獲得獎勵頁面",
+              p9: "很棒！語言表達能力全通過 ✨ 獲得獎勵頁面",
+              p11: "恭喜！基礎學習技能全通過 ✨ 獲得獎勵頁面"
+            };
+            const certificateIsUnlocked = completedCheckpoints.size === checkpointPages.length;
+            const message = certificateIsUnlocked
+              ? `${messages[group]}，結業證書已解鎖！`
+              : messages[group];
+            showToast(message, 5000);
+          }
+        }
+      } else {
+        if (completedCheckpoints.has(group)) {
+          completedCheckpoints.delete(group);
+          changed = true;
+        }
+      }
     });
+
+    const certificateIsUnlocked = completedCheckpoints.size === checkpointPages.length;
+
+    if (changed) {
+      updateControls();
+    }
+
+    if (announce && !certificateWasUnlocked && certificateIsUnlocked) {
+      const certDot = document.querySelectorAll(".page-dot")[11];
+      if (certDot) {
+        certDot.classList.add("is-new");
+        window.setTimeout(() => certDot.classList.remove("is-new"), 2600);
+      }
+    }
   }
 
   function navigateTo(nextPage) {
-    if (animating || nextPage === currentPage || !pageCanOpen(nextPage)) {
-      if (currentPage === 4 && nextPage > currentPage && !unlocked) {
-        showToast(`還差 ${totalTasks - checkedTasks.size} 項任務，完成後即可解鎖證書`);
+    if (animating) {
+      if (nextPage !== currentPage && pageCanOpen(nextPage)) {
+        pendingPage = nextPage;
+      }
+      return;
+    }
+
+    if (nextPage === currentPage || !pageCanOpen(nextPage)) {
+      if (!pageCanOpen(nextPage) && nextPage > currentPage) {
+        const lastAvailable = getLastAvailablePage();
+        if (currentPage === lastAvailable) {
+          const remainingTasks = totalTasks - checkedTasks.size;
+          if (remainingTasks > 0) {
+            showToast(`還差 ${remainingTasks} 項任務，完成後即可解鎖下一階段`);
+          }
+        }
       }
       return;
     }
@@ -454,33 +573,106 @@
     currentPage = nextPage;
     updateControls();
     updateBgm();
-    pageAnnouncement.textContent = `第 ${currentPage + 1} 頁，共 6 頁`;
+    pageAnnouncement.textContent = `第 ${currentPage + 1} 頁，共 14 頁`;
 
     window.setTimeout(() => {
       outgoing.classList.remove("exit-left", "exit-right");
       outgoing.setAttribute("aria-hidden", "true");
-      if (previousPage !== 5 || !unlocked) {
-        outgoing.hidden = previousPage === 5;
+      // Hide previous page if it's not a persistent page
+      if (previousPage !== 0 && previousPage !== 1 && previousPage !== 2) {
+        outgoing.hidden = true;
       }
       animating = false;
-      if (currentPage === 5) {
+
+      const rewardPages = [3, 5, 7, 9, 11];
+      if (rewardPages.includes(currentPage)) {
+        playChampion();
+        burstFromPageCenter();
+        pages[currentPage].classList.add("is-champion");
+        window.setTimeout(() => pages[currentPage].classList.remove("is-champion"), 2600);
+      }
+
+      if (currentPage === CERTIFICATE_PAGE) {
         championCelebrate();
+      }
+
+      const queuedPage = pendingPage;
+      pendingPage = null;
+      if (queuedPage !== null && queuedPage !== currentPage && pageCanOpen(queuedPage)) {
+        navigateTo(queuedPage);
       }
     }, 440);
   }
 
+  function getPreviousPageFrom(current) {
+    for (let previousPage = current - 1; previousPage >= 0; previousPage -= 1) {
+      if (pageCanOpen(previousPage)) return previousPage;
+    }
+    return current;
+  }
+
   function goPrevious() {
-    if (currentPage > 0) {
-      navigateTo(currentPage - 1);
+    const previousPage = getPreviousPageFrom(currentPage);
+    if (previousPage !== currentPage) {
+      navigateTo(previousPage);
     }
   }
 
+  function getNextPageFrom(current) {
+    const taskPages = [2, 4, 6, 8, 10]; // p3, p5, p7, p9, p11
+    const rewardPages = [3, 5, 7, 9, 11]; // p4, p6, p8, p10, p12
+    
+    // From task page
+    if (taskPages.includes(current)) {
+      const idx = taskPages.indexOf(current);
+      const group = checkpointPages[idx];
+      if (completedCheckpoints.has(group)) {
+        return rewardPages[idx]; // go to reward page
+      } else {
+        // Skip to next task page, unless it's p11 (last task)
+        if (idx < taskPages.length - 1) {
+          return taskPages[idx + 1];
+        }
+        // At p11 and not complete - can't advance
+        return current;
+      }
+    }
+    
+    // From reward page - always go to next task page
+    if (rewardPages.includes(current)) {
+      const idx = rewardPages.indexOf(current);
+      if (idx < taskPages.length - 1) {
+        return taskPages[idx + 1];
+      }
+      // After p12 (last reward), go to certificate
+      return CERTIFICATE_PAGE;
+    }
+    
+    // From certificate page
+    if (current === CERTIFICATE_PAGE) {
+      return DOWNLOAD_PAGE;
+    }
+    
+    // From other pages (p1, p2), just go next
+    return current + 1;
+  }
+
   function goNext() {
-    if (currentPage === 4 && !unlocked) {
-      showToast(`還差 ${totalTasks - checkedTasks.size} 項任務，完成後即可解鎖證書`);
+    const nextPage = getNextPageFrom(currentPage);
+    if (nextPage === currentPage) {
+      // At p11 not complete - show message
+      if (currentPage === 10 && !completedCheckpoints.has("p11")) {
+        showToast("請完成基礎學習技能所有任務才能繼續");
+      }
       return;
     }
-    navigateTo(currentPage + 1);
+    if (!pageCanOpen(nextPage)) {
+      if (nextPage === CERTIFICATE_PAGE) {
+        showToast("請完成所有五個階段任務才能解鎖結業證書");
+      }
+      return;
+    }
+    navigateTo(nextPage);
   }
 
   function handleTaskChange(event) {
@@ -495,7 +687,8 @@
 
     playCheck(checkbox.checked);
     saveCheckedTasks();
-    updateProgress({ announceUnlock: true });
+    updateProgress();
+    checkAndUnlockPages({ announce: true });
   }
 
   welcomeConfirm.addEventListener("click", () => {
@@ -519,6 +712,12 @@
     burstFromElement(downloadButton, 80, 13);
     playSparkle();
   });
+
+  downloadButton2.addEventListener("click", () => {
+    burstFromElement(downloadButton2, 80, 13);
+    playSparkle();
+  });
+
   prevButton.addEventListener("click", goPrevious);
   nextButton.addEventListener("click", goNext);
   pageStage.addEventListener("change", handleTaskChange);
@@ -578,6 +777,7 @@
   renderTasks();
   updateCountdown();
   updateProgress();
+  checkAndUnlockPages({ announce: false });
   updateControls();
 
   resizeCanvas();
